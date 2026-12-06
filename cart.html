@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Cart — Al Nahdi</title>
+    <meta name="theme-color" content="#e3262b" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="assets/products/mango-1000-xs.png" />
+  </head>
+  <body data-page="cart">
+    <main>
+      <section class="page-hero" style="padding: 50px 0 40px">
+        <div class="wrap">
+          <span class="sec-head__num">// Step 01 — Cart</span>
+          <h1>Your Crate</h1>
+          <div class="steps"><span class="is-on">1 Cart</span><span>2 Checkout</span><span>3 Done</span></div>
+        </div>
+      </section>
+      <div class="wrap">
+        <div data-cart></div>
+      </div>
+    </main>
+
+    <script src="js/data.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/summary.js"></script>
+    <script>
+      (function () {
+        const root = document.querySelector("[data-cart]");
+        const esc = NAHDI.ui.esc;
+
+        function suggestions(t) {
+          const inCart = new Set(t.lines.map((l) => l.variant.id));
+          const picks = [];
+          const has = (vid) => inCart.has(vid);
+          if (has("mango-2100") && !has("mango-5000")) picks.push("mango-5000");
+          if (has("mango-5000") && !has("mango-2100")) picks.push("mango-2100");
+          if (!t.lines.some((l) => l.product.line === "water")) picks.push("water-1500");
+          if (!t.lines.some((l) => l.product.line === "mango")) picks.push("mango-1000");
+          if (!has("mango-250")) picks.push("mango-250");
+          ["water-600-sport", "mango-500", "water-600-classic"].forEach((v) => !has(v) && picks.push(v));
+          return [...new Set(picks)].slice(0, 4).map((vid) => NAHDI.findVariant(vid));
+        }
+
+        function render() {
+          const t = NAHDI.cart.computeTotals();
+          if (!t.lines.length) {
+            root.innerHTML = `
+              <div class="empty" style="padding:90px 0">
+                <p class="empty__big">Nothing in the crate.</p>
+                <p>Go on, treat yourself to something golden.</p>
+                <a class="btn" href="shop.html">Start Shopping</a>
+              </div>`;
+            return;
+          }
+
+          root.innerHTML = `
+            <div class="cart-layout">
+              <div>
+                <div class="cart-table">
+                  ${t.lines
+                    .map(
+                      (l, i) => `
+                    <div class="cart-row">
+                      <div class="cart-row__img ${l.product.line === "water" ? "cart-row__img--water" : ""}">
+                        <img src="${NAHDI.img(l.variant.img, "sm")}" alt="${esc(l.product.name)} ${esc(l.variant.size)}" />
+                      </div>
+                      <div class="cart-row__info">
+                        <h3><a href="product.html?id=${l.product.id}&v=${l.variant.id}&p=${l.pack.id}">${esc(l.product.short)} · ${esc(l.variant.size)}</a></h3>
+                        <p>${esc(l.pack.label)} · ${l.units} bottle${l.units > 1 ? "s" : ""} · ${NAHDI.money(l.variant.price)} each${l.pack.off ? ` · <b style="color:var(--red)">−${Math.round(l.pack.off * 100)}% pack</b>` : ""}</p>
+                      </div>
+                      <div class="qty">
+                        <button type="button" data-row-q="${i}" data-delta="-1" aria-label="Decrease">−</button>
+                        <span>${l.qty}</span>
+                        <button type="button" data-row-q="${i}" data-delta="1" aria-label="Increase">+</button>
+                      </div>
+                      <div class="cart-row__total">
+                        ${l.packSaving ? `<s>${NAHDI.money(l.gross)}</s>` : ""}
+                        ${NAHDI.money(l.total)}
+                      </div>
+                      <button class="x-btn" type="button" data-remove="${i}" aria-label="Remove">×</button>
+                    </div>`
+                    )
+                    .join("")}
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:20px;gap:12px;flex-wrap:wrap">
+                  <a class="btn btn--ghost btn--sm" href="shop.html">← Keep Shopping</a>
+                  <button class="btn btn--ghost btn--sm" type="button" data-clear>Empty Crate</button>
+                </div>
+
+                <div class="upsell">
+                  <h3>Complete the <span style="color:var(--red)">set</span></h3>
+                  <div class="upsell-row">
+                    ${suggestions(t)
+                      .map((x) => NAHDI.ui.productCard(x.product, x.variant))
+                      .join("")}
+                  </div>
+                </div>
+              </div>
+
+              ${NAHDI.summary.render(t, { withPromo: true, cta: '<a class="btn btn--block" href="checkout.html">Checkout →</a>' })}
+            </div>`;
+        }
+
+        root.addEventListener("click", (e) => {
+          const t = e.target.closest("[data-row-q],[data-remove],[data-clear]");
+          if (!t) return;
+          if (t.dataset.rowQ !== undefined) {
+            const i = Number(t.dataset.rowQ);
+            const item = NAHDI.cart.get()[i];
+            if (item) NAHDI.cart.update(i, item.qty + Number(t.dataset.delta));
+          } else if (t.dataset.remove !== undefined) {
+            NAHDI.cart.remove(Number(t.dataset.remove));
+            NAHDI.ui.toast("Removed from crate");
+          } else if (t.matches("[data-clear]")) {
+            if (confirm("Empty your whole crate?")) NAHDI.cart.clear();
+          }
+        });
+
+        NAHDI.summary.bind(root);
+        NAHDI.cart.onChange(render);
+        render();
+      })();
+    </script>
+  </body>
+</html>

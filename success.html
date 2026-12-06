@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Order Confirmed — Al Nahdi</title>
+    <meta name="theme-color" content="#e3262b" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="assets/products/mango-1000-xs.png" />
+  </head>
+  <body data-page="success">
+    <main class="wrap">
+      <div class="steps" style="margin: 30px auto 0"><span class="is-done">1 Cart ✓</span><span class="is-done">2 Checkout ✓</span><span class="is-on">3 Done</span></div>
+      <section class="success" data-success></section>
+    </main>
+
+    <script src="js/data.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/ui.js"></script>
+    <script>
+      (function () {
+        const root = document.querySelector("[data-success]");
+        const o = NAHDI.cart.lastOrder();
+        const esc = NAHDI.ui.esc;
+        if (!o) {
+          root.innerHTML = `
+            <p class="empty__big">No recent order.</p>
+            <p>Looks like you haven't checked out yet.</p>
+            <a class="btn" href="shop.html">Shop Now</a>`;
+          return;
+        }
+        const first = esc((o.customer.name || "").split(" ")[0] || "friend");
+        root.innerHTML = `
+          <div class="success__stamp">Ordered!</div>
+          <h2 style="font-size:clamp(34px,5vw,60px);margin-top:40px">Shukriya, ${first}!</h2>
+          <p style="font-size:18px;max-width:520px;margin:12px auto 0">Your crate <b>#${esc(o.id)}</b> is being packed. We'll call <b>${esc(o.customer.phone)}</b> to confirm delivery.</p>
+
+          <div class="receipt">
+            <h3>Receipt #${esc(o.id)}</h3>
+            <div class="r-row"><span>${new Date(o.placedAt).toLocaleString("en-PK")}</span><span>${esc(o.customer.payment)}</span></div>
+            <hr />
+            ${o.items
+              .map(
+                (i) => `<div class="r-row"><span>${i.qty} × ${esc(i.size)} ${esc(i.pack)}<br><small style="opacity:.7">${esc(i.name)}</small></span><span>${NAHDI.money(i.total)}</span></div>`
+              )
+              .join("")}
+            <hr />
+            <div class="r-row"><span>Subtotal</span><span>${NAHDI.money(o.subtotal)}</span></div>
+            ${o.discounts.map((d) => `<div class="r-row" style="color:var(--red-deep)"><span>★ ${esc(d.label)}</span><span>−${NAHDI.money(d.amount)}</span></div>`).join("")}
+            ${o.couponDiscount ? `<div class="r-row" style="color:var(--red-deep)"><span>★ Code ${esc(o.code)}</span><span>−${NAHDI.money(o.couponDiscount)}</span></div>` : ""}
+            <div class="r-row"><span>Delivery</span><span>${o.shipping ? NAHDI.money(o.shipping) : "FREE"}</span></div>
+            <hr />
+            <div class="r-row r-total"><span>TOTAL</span><span>${NAHDI.money(o.total)}</span></div>
+            ${o.savings > 0 ? `<p style="margin:8px 0 0;font-weight:700">You saved ${NAHDI.money(o.savings)} on this order.</p>` : ""}
+            <hr />
+            <div class="r-row"><span>Deliver to</span><span style="text-align:right">${esc(o.customer.address)}</span></div>
+            <div class="r-row"><span>Slot</span><span>${esc(o.customer.slot)}</span></div>
+          </div>
+
+          <div style="display:flex;gap:14px;justify-content:center;margin-top:50px;flex-wrap:wrap">
+            <a class="btn" href="shop.html">Keep Shopping</a>
+            <button class="btn btn--ghost" type="button" onclick="window.print()">Print Receipt</button>
+          </div>`;
+      })();
+    </script>
+  </body>
+</html>

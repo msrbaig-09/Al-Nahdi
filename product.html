@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Al Nahdi</title>
+    <meta name="theme-color" content="#e3262b" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="assets/products/mango-1000-xs.png" />
+  </head>
+  <body data-page="product">
+    <main class="wrap">
+      <div class="pdp" data-pdp></div>
+      <section class="upsell" style="padding-bottom: 90px">
+        <h3>Also in the <span style="color: var(--red)">crate</span></h3>
+        <div class="upsell-row" data-related></div>
+      </section>
+    </main>
+
+    <script src="js/data.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/ui.js"></script>
+    <script>
+      (function () {
+        const params = new URLSearchParams(location.search);
+        const product = NAHDI.products.find((p) => p.id === params.get("id")) || NAHDI.products[0];
+        let variant = product.variants.find((v) => v.id === params.get("v")) || product.variants[0];
+        let pack = NAHDI.packs.find((p) => p.id === params.get("p")) || NAHDI.packs[0];
+        let qty = 1;
+        const esc = NAHDI.ui.esc;
+        const root = document.querySelector("[data-pdp]");
+
+        document.body.dataset.page = product.line;
+
+        function dealsFor(v) {
+          const d = [];
+          if (v.id === "mango-250") d.push("★ Buy 2 Get 1: every 3rd 250 ml is free.");
+          if (v.id === "mango-2100") d.push("★ Add a 5 L Gallon for Rs. 200 off (Family Combo).");
+          if (v.id === "mango-5000") d.push("★ Add a 2.1 L Jug for Rs. 200 off (Family Combo).");
+          if (product.line === "water") d.push("★ 12+ water bottles of any size = 15% off total.");
+          if (product.line === "mango") d.push("★ Code MANGOMANIA = extra 20% off mango.");
+          d.push("★ Free delivery on orders over Rs. 2,000.");
+          return d;
+        }
+
+        function render() {
+          const unitsTotal = pack.units * qty;
+          const gross = variant.price * unitsTotal;
+          const total = gross * (1 - pack.off);
+          document.title = `${product.name} ${variant.size} — Al Nahdi`;
+
+          root.innerHTML = `
+            <div class="pdp__stage ${product.line === "water" ? "pdp__stage--water" : ""}">
+              <div class="pdp__sun"></div>
+              <img src="${NAHDI.img(variant.img, "lg")}" alt="${esc(product.name)} ${esc(variant.size)}" />
+              <span class="pdp__size-tag">${esc(variant.size)}</span>
+              ${variant.badge ? `<span class="stamp" style="top:20px;left:-4px;font-size:18px">${esc(variant.badge)}</span>` : ""}
+            </div>
+            <div>
+              <div class="crumbs"><a href="shop.html">Shop</a> / <a href="shop.html?line=${product.line}">${esc(product.short)}</a> / ${esc(variant.size)}</div>
+              <h1>${esc(product.name)}</h1>
+              <p class="pdp__tagline">${esc(product.tagline)}</p>
+
+              <div class="pdp__price">
+                <b>${NAHDI.money(total)}</b>
+                ${pack.off ? `<s>${NAHDI.money(gross)}</s><span class="save">Save ${Math.round(pack.off * 100)}%</span>` : ""}
+                <span style="font-family:var(--mono);font-size:13px">${NAHDI.money(variant.price)} / bottle</span>
+              </div>
+
+              <span class="opt-label">Size</span>
+              <div class="sizes">
+                ${product.variants
+                  .map(
+                    (v) => `
+                  <button type="button" class="size ${v.id === variant.id ? "is-on" : ""}" data-size="${v.id}" aria-pressed="${v.id === variant.id}">
+                    <img src="${NAHDI.img(v.img, "xs")}" alt="" />
+                    <b>${esc(v.size)}</b>
+                    <span>${NAHDI.money(v.price)}</span>
+                  </button>`
+                  )
+                  .join("")}
+              </div>
+
+              <span class="opt-label">Pack</span>
+              <div class="packs">
+                ${NAHDI.packs
+                  .map(
+                    (p) => `
+                  <button type="button" class="pack ${p.id === pack.id ? "is-on" : ""}" data-pack="${p.id}" aria-pressed="${p.id === pack.id}">
+                    ${p.off ? `<em>−${Math.round(p.off * 100)}%</em>` : ""}
+                    <b>${esc(p.label)}</b>
+                    <span>${p.units} × ${NAHDI.money(variant.price * (1 - p.off))}</span>
+                  </button>`
+                  )
+                  .join("")}
+              </div>
+
+              <span class="opt-label">Quantity</span>
+              <div class="qty">
+                <button type="button" data-q="-1" aria-label="Decrease">−</button>
+                <input type="number" min="1" max="99" value="${qty}" data-qty aria-label="Quantity" />
+                <button type="button" data-q="1" aria-label="Increase">+</button>
+              </div>
+
+              <div class="buy-row">
+                <button class="btn" type="button" data-add>Add to Cart · ${NAHDI.money(total)}</button>
+                <button class="btn btn--ink" type="button" data-buy>Buy Now</button>
+              </div>
+
+              <div class="deal-box">
+                ${dealsFor(variant).map((d) => `<p>${d}</p>`).join("")}
+              </div>
+
+              <p class="desc">${esc(product.description)}</p>
+              <ul class="facts">${product.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+            </div>`;
+        }
+
+        function syncUrl() {
+          const url = new URL(location.href);
+          url.searchParams.set("id", product.id);
+          url.searchParams.set("v", variant.id);
+          if (pack.id !== "1") url.searchParams.set("p", pack.id);
+          else url.searchParams.delete("p");
+          history.replaceState(null, "", url);
+        }
+
+        root.addEventListener("click", (e) => {
+          const t = e.target.closest("[data-size],[data-pack],[data-q],[data-add],[data-buy]");
+          if (!t) return;
+          if (t.dataset.size) {
+            variant = product.variants.find((v) => v.id === t.dataset.size);
+            syncUrl();
+            render();
+          } else if (t.dataset.pack) {
+            pack = NAHDI.packs.find((p) => p.id === t.dataset.pack);
+            syncUrl();
+            render();
+          } else if (t.dataset.q) {
+            qty = Math.max(1, Math.min(99, qty + Number(t.dataset.q)));
+            render();
+          } else if (t.matches("[data-add]")) {
+            NAHDI.cart.add(variant.id, pack.id, qty);
+            NAHDI.ui.toast(`${qty} × ${variant.size} ${pack.label} added`);
+            NAHDI.ui.openCart();
+          } else if (t.matches("[data-buy]")) {
+            NAHDI.cart.add(variant.id, pack.id, qty);
+            location.href = "checkout.html";
+          }
+        });
+
+        root.addEventListener("change", (e) => {
+          if (e.target.matches("[data-qty]")) {
+            qty = Math.max(1, Math.min(99, parseInt(e.target.value, 10) || 1));
+            render();
+          }
+        });
+
+        render();
+
+        const related = [];
+        NAHDI.products.forEach((p) =>
+          p.variants.forEach((v) => {
+            if (v.id !== variant.id) related.push({ p, v });
+          })
+        );
+        related.sort((a, b) => (a.p.id === product.id ? 1 : 0) - (b.p.id === product.id ? 1 : 0));
+        document.querySelector("[data-related]").innerHTML = related
+          .slice(0, 4)
+          .map((x) => NAHDI.ui.productCard(x.p, x.v))
+          .join("");
+      })();
+    </script>
+  </body>
+</html>

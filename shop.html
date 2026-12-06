@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shop All — Al Nahdi</title>
+    <meta name="description" content="Shop every size of Al Nahdi Mango Fruit Drink and Al Nahdi Drinking Water." />
+    <meta name="theme-color" content="#e3262b" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="assets/products/mango-1000-xs.png" />
+  </head>
+  <body data-page="shop">
+    <main>
+      <section class="page-hero" data-page-hero>
+        <div class="wrap">
+          <span class="sec-head__num" data-hero-num>// Shop — Everything</span>
+          <h1 data-hero-title>Shop All</h1>
+          <p data-hero-copy>Every Al Nahdi size, in one place. Pick singles, 6-packs or full cartons, and the deals apply themselves.</p>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top: 50px">
+        <div class="wrap">
+          <div class="toolbar">
+            <div class="chips" role="tablist" aria-label="Filter">
+              <button class="chip" type="button" data-filter="all">All</button>
+              <button class="chip" type="button" data-filter="mango">Mango</button>
+              <button class="chip" type="button" data-filter="water">Water</button>
+              <button class="chip" type="button" data-filter="deals">On Offer</button>
+            </div>
+            <label>
+              <span class="sr-only">Sort</span>
+              <select class="select" data-sort>
+                <option value="featured">Sort: Featured</option>
+                <option value="low">Price: Low → High</option>
+                <option value="high">Price: High → Low</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid" data-grid></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="js/data.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/ui.js"></script>
+    <script>
+      (function () {
+        const params = new URLSearchParams(location.search);
+        let filter = params.get("line") || "all";
+        let sort = "featured";
+
+        const copy = {
+          all: ["// Shop — Everything", "Shop All", "Every Al Nahdi size, in one place. Pick singles, 6-packs or full cartons, and the deals apply themselves.", ""],
+          mango: ["// Range — 01", "Mango", "Real mango pulp, homogenized and pasteurized. Buy 2 Get 1 on the 250 ml, Family Combo on the big boys.", ""],
+          water: ["// Range — 02", "Water", "Good Life. Good Drink. Grab 12 or more of any size for 15% off.", "page-hero--water"],
+          deals: ["// Hot Right Now", "On Offer", "Everything with a deal attached. Load up.", ""],
+        };
+
+        const dealIds = new Set(["mango-250", "mango-2100", "mango-5000", "water-600-classic", "water-600-sport", "water-1500"]);
+
+        function render() {
+          document.body.dataset.page = filter === "mango" || filter === "water" ? filter : "shop";
+          document.querySelectorAll(".site-nav a").forEach((a) => {
+            const key = a.getAttribute("href");
+            a.classList.toggle(
+              "is-active",
+              (filter === "mango" && key.includes("line=mango")) || (filter === "water" && key.includes("line=water")) || (filter === "all" && key === "shop.html")
+            );
+          });
+
+          const [num, title, text, mod] = copy[filter] || copy.all;
+          document.querySelector("[data-hero-num]").textContent = num;
+          document.querySelector("[data-hero-title]").textContent = title;
+          document.querySelector("[data-hero-copy]").textContent = text;
+          document.querySelector("[data-page-hero]").className = "page-hero " + mod;
+          document.title = title + " — Al Nahdi";
+
+          document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("is-on", b.dataset.filter === filter));
+
+          let items = [];
+          NAHDI.products.forEach((p) => p.variants.forEach((v) => items.push({ p, v })));
+          if (filter === "mango" || filter === "water") items = items.filter((x) => x.p.line === filter);
+          if (filter === "deals") items = items.filter((x) => dealIds.has(x.v.id));
+          if (sort === "low") items.sort((a, b) => a.v.price - b.v.price);
+          if (sort === "high") items.sort((a, b) => b.v.price - a.v.price);
+
+          document.querySelector("[data-grid]").innerHTML = items.map((x) => NAHDI.ui.productCard(x.p, x.v)).join("");
+        }
+
+        document.querySelectorAll("[data-filter]").forEach((b) =>
+          b.addEventListener("click", () => {
+            filter = b.dataset.filter;
+            const url = new URL(location.href);
+            if (filter === "all") url.searchParams.delete("line");
+            else url.searchParams.set("line", filter);
+            history.replaceState(null, "", url);
+            render();
+          })
+        );
+        document.querySelector("[data-sort]").addEventListener("change", (e) => {
+          sort = e.target.value;
+          render();
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

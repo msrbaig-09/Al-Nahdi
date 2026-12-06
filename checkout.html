@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkout — Al Nahdi</title>
+    <meta name="theme-color" content="#e3262b" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="assets/products/mango-1000-xs.png" />
+  </head>
+  <body data-page="checkout">
+    <main>
+      <section class="page-hero page-hero--water" style="padding: 50px 0 40px">
+        <div class="wrap">
+          <span class="sec-head__num">// Step 02 — Checkout</span>
+          <h1>Checkout</h1>
+          <div class="steps"><span class="is-done">1 Cart ✓</span><span class="is-on">2 Checkout</span><span>3 Done</span></div>
+        </div>
+      </section>
+      <div class="wrap">
+        <div data-checkout></div>
+      </div>
+    </main>
+
+    <script src="js/data.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/summary.js"></script>
+    <script>
+      (function () {
+        const root = document.querySelector("[data-checkout]");
+        const DRAFT_KEY = "nahdi.checkoutDraft.v1";
+        const cities = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar", "Hyderabad", "Sialkot", "Other"];
+
+        function draft() {
+          try {
+            return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {};
+          } catch (_) {
+            return {};
+          }
+        }
+
+        function form(d) {
+          const v = (k) => NAHDI.ui.esc(d[k] || "");
+          const slot = d.slot || "asap";
+          const pay = d.pay || "cod";
+          return `
+            <form class="checkout-form" novalidate data-form>
+              <div class="form-card">
+                <div class="form-card__head"><b>1</b><h2>Who's thirsty?</h2></div>
+                <div class="form-card__body">
+                  <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" value="${v("name")}" required /><span class="err"></span></div>
+                  <div class="field"><label for="phone">Mobile</label><input id="phone" name="phone" type="tel" inputmode="tel" placeholder="03XX XXXXXXX" autocomplete="tel" value="${v("phone")}" required /><span class="err"></span></div>
+                  <div class="field field--full"><label for="email">Email (for receipt)</label><input id="email" name="email" type="email" autocomplete="email" placeholder="optional" value="${v("email")}" /><span class="err"></span></div>
+                </div>
+              </div>
+
+              <div class="form-card">
+                <div class="form-card__head"><b>2</b><h2>Where to?</h2></div>
+                <div class="form-card__body">
+                  <div class="field"><label for="city">City</label>
+                    <select id="city" name="city" required>
+                      <option value="">Select city</option>
+                      ${cities.map((c) => `<option ${d.city === c ? "selected" : ""}>${c}</option>`).join("")}
+                    </select><span class="err"></span>
+                  </div>
+                  <div class="field"><label for="area">Area / Sector</label><input id="area" name="area" value="${v("area")}" required /><span class="err"></span></div>
+                  <div class="field field--full"><label for="address">Street address</label><input id="address" name="address" autocomplete="street-address" placeholder="House #, street, landmark" value="${v("address")}" required /><span class="err"></span></div>
+                  <div class="field field--full"><label for="slot">Delivery slot</label>
+                    <select id="slot" name="slot">
+                      <option value="asap" ${slot === "asap" ? "selected" : ""}>ASAP (within 24h)</option>
+                      <option value="morning" ${slot === "morning" ? "selected" : ""}>Tomorrow morning · 9am–12pm</option>
+                      <option value="evening" ${slot === "evening" ? "selected" : ""}>Tomorrow evening · 5pm–9pm</option>
+                    </select>
+                  </div>
+                  <div class="field field--full"><label for="notes">Delivery notes</label><textarea id="notes" name="notes" rows="2" placeholder="Gate code, call on arrival…">${v("notes")}</textarea></div>
+                </div>
+              </div>
+
+              <div class="form-card">
+                <div class="form-card__head"><b>3</b><h2>Pay up</h2></div>
+                <div class="form-card__body">
+                  <div class="pay-options">
+                    <label class="pay"><input type="radio" name="pay" value="cod" ${pay === "cod" ? "checked" : ""} /><div><b>Cash on Delivery</b><small>Pay the rider when your crate arrives.</small></div></label>
+                    <label class="pay"><input type="radio" name="pay" value="wallet" ${pay === "wallet" ? "checked" : ""} /><div><b>JazzCash / EasyPaisa</b><small>We'll send a payment request to your wallet.</small></div></label>
+                    <label class="pay"><input type="radio" name="pay" value="card" ${pay === "card" ? "checked" : ""} /><div><b>Debit / Credit Card</b><small>Visa · Mastercard · UnionPay</small></div></label>
+                  </div>
+                  <div class="pay-extra ${pay === "wallet" ? "is-on" : ""}" data-extra="wallet">
+                    <div class="field field--full"><label for="wallet">Wallet mobile number</label><input id="wallet" name="wallet" type="tel" placeholder="03XX XXXXXXX" /><span class="err"></span></div>
+                  </div>
+                  <div class="pay-extra ${pay === "card" ? "is-on" : ""}" data-extra="card">
+                    <div class="field field--full"><label for="card">Card number</label><input id="card" name="card" inputmode="numeric" placeholder="1234 5678 9012 3456" autocomplete="cc-number" maxlength="19" /><span class="err"></span></div>
+                    <div class="field"><label for="exp">Expiry</label><input id="exp" name="exp" placeholder="MM/YY" autocomplete="cc-exp" maxlength="5" /><span class="err"></span></div>
+                    <div class="field"><label for="cvc">CVC</label><input id="cvc" name="cvc" inputmode="numeric" placeholder="123" autocomplete="cc-csc" maxlength="4" /><span class="err"></span></div>
+                  </div>
+                </div>
+              </div>
+            </form>`;
+        }
+
+        function render() {
+          const t = NAHDI.cart.computeTotals();
+          if (!t.lines.length) {
+            root.innerHTML = `
+              <div class="empty" style="padding:90px 0">
+                <p class="empty__big">Your crate is empty.</p>
+                <p>Add something before checking out.</p>
+                <a class="btn" href="shop.html">Shop Now</a>
+              </div>`;
+            return;
+          }
+          const existing = root.querySelector("[data-form]");
+          const d = existing ? collect(existing) : draft();
+          root.innerHTML = `
+            <div class="cart-layout">
+              <div>${form(d)}</div>
+              ${NAHDI.summary.render(t, {
+                withItems: true,
+                withPromo: true,
+                cta: `<button class="btn btn--block" type="button" data-place>Place Order · ${NAHDI.money(t.total)}</button>`,
+              })}
+            </div>`;
+        }
+
+        function collect(f) {
+          const data = Object.fromEntries(new FormData(f).entries());
+          delete data.card;
+          delete data.cvc;
+          delete data.exp;
+          return data;
+        }
+
+        function setErr(f, name, msg) {
+          const input = f.elements[name];
+          if (!input) return;
+          const field = input.closest(".field");
+          field.classList.toggle("has-error", !!msg);
+          field.querySelector(".err").textContent = msg || "";
+        }
+
+        function validate(f) {
+          const val = (n) => (f.elements[n] ? f.elements[n].value.trim() : "");
+          const phoneOk = (s) => /^(\+92|0092|0)?3\d{9}$/.test(s.replace(/[\s-]/g, ""));
+          const checks = {
+            name: val("name").length >= 3 ? "" : "Enter your full name.",
+            phone: phoneOk(val("phone")) ? "" : "Enter a valid mobile number (03XX XXXXXXX).",
+            email: !val("email") || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val("email")) ? "" : "That email looks off.",
+            city: val("city") ? "" : "Pick your city.",
+            area: val("area").length >= 2 ? "" : "Enter your area.",
+            address: val("address").length >= 6 ? "" : "Enter a full street address.",
+          };
+          const pay = f.elements.pay.value;
+          if (pay === "wallet") checks.wallet = phoneOk(val("wallet")) ? "" : "Enter your wallet number.";
+          if (pay === "card") {
+            const num = val("card").replace(/\s/g, "");
+            checks.card = /^\d{13,19}$/.test(num) && luhn(num) ? "" : "Enter a valid card number.";
+            checks.exp = /^(0[1-9]|1[0-2])\/\d{2}$/.test(val("exp")) ? "" : "MM/YY";
+            checks.cvc = /^\d{3,4}$/.test(val("cvc")) ? "" : "3–4 digits";
+          }
+          let first = null;
+          Object.entries(checks).forEach(([k, msg]) => {
+            setErr(f, k, msg);
+            if (msg && !first) first = f.elements[k];
+          });
+          if (first) first.focus();
+          return !first;
+        }
+
+        function luhn(num) {
+          let sum = 0;
+          for (let i = 0; i < num.length; i++) {
+            let d = Number(num[num.length - 1 - i]);
+            if (i % 2) {
+              d *= 2;
+              if (d > 9) d -= 9;
+            }
+            sum += d;
+          }
+          return sum % 10 === 0;
+        }
+
+        root.addEventListener("input", (e) => {
+          const f = root.querySelector("[data-form]");
+          if (!f || !f.contains(e.target)) return;
+          if (e.target.name === "card") {
+            e.target.value = e.target.value.replace(/\D/g, "").slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ");
+          }
+          if (e.target.name === "exp") {
+            e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4).replace(/^(\d{2})(\d)/, "$1/$2");
+          }
+          setErr(f, e.target.name, "");
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(collect(f)));
+        });
+
+        root.addEventListener("change", (e) => {
+          const f = root.querySelector("[data-form]");
+          if (f && f.contains(e.target) && e.target.name) setErr(f, e.target.name, "");
+          if (e.target.name === "pay") {
+            root.querySelectorAll("[data-extra]").forEach((el) => el.classList.toggle("is-on", el.dataset.extra === e.target.value));
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(collect(root.querySelector("[data-form]"))));
+          }
+        });
+
+        root.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-place]");
+          if (!btn) return;
+          const f = root.querySelector("[data-form]");
+          if (!validate(f)) {
+            NAHDI.ui.toast("Fix the highlighted fields");
+            return;
+          }
+          btn.disabled = true;
+          btn.textContent = "Bottling your order…";
+          const data = collect(f);
+          const payLabels = { cod: "Cash on Delivery", wallet: "JazzCash / EasyPaisa", card: "Card" };
+          const slotLabels = { asap: "ASAP (within 24h)", morning: "Tomorrow 9am–12pm", evening: "Tomorrow 5pm–9pm" };
+          setTimeout(() => {
+            NAHDI.cart.placeOrder({
+              name: data.name,
+              phone: data.phone,
+              email: data.email,
+              address: `${data.address}, ${data.area}, ${data.city}`,
+              slot: slotLabels[data.slot] || data.slot,
+              notes: data.notes,
+              payment: payLabels[data.pay],
+            });
+            location.href = "success.html";
+          }, 900);
+        });
+
+        NAHDI.summary.bind(root);
+        NAHDI.cart.onChange(render);
+        render();
+      })();
+    </script>
+  </body>
+</html>
